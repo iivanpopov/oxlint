@@ -1,0 +1,65 @@
+{
+  "name": "@iivanpopov/oxlint",
+  "version": "0.1.0",
+  "description": "Opinionated, composable shareable Oxlint configuration for Vite+ and standalone Oxlint",
+  "keywords": [
+    "linter",
+    "oxc",
+    "oxlint",
+    "oxlint-config",
+    "vite-plus"
+  ],
+  "license": "ISC",
+  "author": "Ivan Popov <iivanpopov@proton.me>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iivanpopov/oxlint.git"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "check": "vp check",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm build",
+    "prepare": "lefthook install --reset-hooks-path"
+  },
+  "devDependencies": {
+    "@iivanpopov/lefthook": "^0.1.0",
+    "@iivanpopov/oxfmt": "^0.1.0",
+    "@types/node": "^26.6.12",
+    "lefthook": "^2.3.3",
+    "typescript": "^7.1.2",
+    "vite-plus": "^1.11.1"
+  },
+  "peerDependencies": {
+    "oxlint": ">=1.90.0",
+    "vite-plus": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "oxlint": {
+      "optional": true
+    },
+    "vite-plus": {
+      "optional": true
+    }
+  },
+  "packageManager": "pnpm@11.20.0"
+}
