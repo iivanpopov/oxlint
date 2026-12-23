@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { promisify } from "node:util"
@@ -12,6 +12,9 @@ import defaultConfig, {
   DEFAULT_IGNORE_PATTERNS,
   DEFAULT_TEST_FILES,
   oxlint,
+  SVELTE_DEFAULT_EXPORT_FILES,
+  TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES,
+  TANSTACK_ROUTER_ROUTE_FILES,
   VITE_PLUS_PLUGIN,
 } from "./index"
 
@@ -39,6 +42,7 @@ const runOxlint = async (
     const filePaths = await Promise.all(
       entries.map(async ([relPath, content]) => {
         const fullPath = path.join(dir, relPath)
+        await mkdir(path.dirname(fullPath), { recursive: true })
         await writeFile(fullPath, content)
         return fullPath
       }),
@@ -85,6 +89,12 @@ it("exports default config equal to named config with sensible defaults", () => 
   expect(config.rules?.["typescript/no-explicit-any"]).toBe("error")
   expect(config.rules?.["typescript/no-non-null-assertion"]).toBe("error")
   expect(config.rules?.["typescript/only-throw-error"]).toBe("error")
+  expect(config.rules?.["typescript/prefer-nullish-coalescing"]).toEqual([
+    "error",
+    { ignorePrimitives: { boolean: true }, ignoreBooleanCoercion: true },
+  ])
+  expect(config.rules?.["unicorn/number-literal-case"]).toBeUndefined()
+  expect(config.rules?.["unicorn/text-encoding-identifier-case"]).toBeUndefined()
   expect(config.rules?.["typescript/array-type"]).toEqual(["error", { default: "array-simple" }])
   expect(config.rules?.["typescript/method-signature-style"]).toEqual(["error", "property"])
   expect(config.rules?.["unicorn/explicit-length-check"]).toEqual([
@@ -145,7 +155,17 @@ it("configures svelte preset without typeAware by default and allows explicit ov
   expect(svelteDefault.ignorePatterns).toContain("**/.svelte-check/**")
   expect(svelteDefault.rules?.["typescript/only-throw-error"]).toBeUndefined()
   expect(svelteDefault.rules?.["no-throw-literal"]).toBe("error")
-  expect(svelteDefault.overrides?.[0]?.files).toContain("**/*.svelte")
+  expect(svelteDefault.overrides).toContainEqual({
+    files: [...SVELTE_DEFAULT_EXPORT_FILES],
+    rules: { "unicorn/filename-case": "off" },
+  })
+  expect(svelteDefault.overrides).toContainEqual({
+    files: [...DEFAULT_CONFIG_FILES, ...SVELTE_DEFAULT_EXPORT_FILES],
+    rules: {
+      "import/no-default-export": "off",
+      "import/no-anonymous-default-export": "off",
+    },
+  })
 
   const svelteWithTypeAware = oxlint({
     svelte: true,
@@ -198,6 +218,11 @@ it("configures react, a11y, tanstackRouter, and vitest cleanly", () => {
   ])
   expect(full.overrides).toEqual([
     {
+      files: [...TANSTACK_ROUTER_ROUTE_FILES],
+      excludeFiles: [...TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES],
+      rules: { "react/only-export-components": "off" },
+    },
+    {
       files: [...DEFAULT_CONFIG_FILES],
       rules: {
         "import/no-default-export": "off",
@@ -211,6 +236,7 @@ it("configures react, a11y, tanstackRouter, and vitest cleanly", () => {
         "vitest/no-focused-tests": "error",
         "typescript/no-non-null-assertion": "off",
         "typescript/unbound-method": "off",
+        "react/only-export-components": "off",
       }),
     },
     {
@@ -251,7 +277,19 @@ it("executes real oxlint checks across core, filename-case, react compounds, and
         `export interface HandlerContract {`,
         `  onRun: (items: string[]) => boolean`,
         `}`,
+        `export const MASK = 0xff_ff`,
+        `export const CHARSET = "utf-8"`,
         `export const hasItems = (items: string[], _unused: number): boolean => items.length > 0`,
+        ``,
+      ].join("\n"),
+      "src/routes/about/index.tsx": [
+        `const AboutPage = () => <div />`,
+        `export const Route = { component: AboutPage }`,
+        ``,
+      ].join("\n"),
+      "src/routes/about/-components/card.tsx": [
+        `export const helper = () => 1`,
+        `export const Card = () => <div />`,
         ``,
       ].join("\n"),
       "learning-card.module.css.d.ts": `export declare const root: string\n`,
@@ -323,8 +361,10 @@ it("executes real oxlint checks across core, filename-case, react compounds, and
   expect(diagnosticsFor("good.ts")).toEqual([])
   expect(diagnosticsFor("learning-card.module.css.d.ts")).toEqual([])
   expect(diagnosticsFor("$.tsx")).toEqual([])
+  expect(diagnosticsFor("index.tsx")).toEqual([])
   expect(diagnosticsFor("sample.config.ts")).toEqual([])
   expect(diagnosticsFor("compound-dialog.tsx")).toEqual([])
+  expect(diagnosticsFor("card.tsx").map((d) => d.code)).toContain("react(only-export-components)")
 
   const badCodes = diagnosticsFor("BadCase.ts").map((d) => d.code)
   expect(badCodes).toContain("unicorn(filename-case)")

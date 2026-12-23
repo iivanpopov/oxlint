@@ -1,6 +1,6 @@
 {
   "name": "@iivanpopov/oxlint",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Opinionated, composable shareable Oxlint configuration for Vite+ and standalone Oxlint",
   "keywords": [
     "linter",
@@ -13,7 +13,7 @@
   "author": "Ivan Popov <iivanpopov@proton.me>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/iivanpopov/oxlint.git"
+    "url": "git+https://github.com/iivanpopov/oxlint.git"
   },
   "files": [
     "dist",

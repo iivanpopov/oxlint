@@ -27,6 +27,8 @@ import {
   SVELTE_IGNORE_PATTERNS,
   TANSTACK_ROUTER_ALLOWED_EXPORT_NAMES,
   TANSTACK_ROUTER_IGNORE_PATTERNS,
+  TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES,
+  TANSTACK_ROUTER_ROUTE_FILES,
   TYPESCRIPT_RULES,
   TYPESCRIPT_TYPE_AWARE_RULES,
   UNICORN_RULES,
@@ -56,6 +58,8 @@ export {
   SVELTE_IGNORE_PATTERNS,
   TANSTACK_ROUTER_ALLOWED_EXPORT_NAMES,
   TANSTACK_ROUTER_IGNORE_PATTERNS,
+  TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES,
+  TANSTACK_ROUTER_ROUTE_FILES,
   TYPESCRIPT_RULES,
   TYPESCRIPT_TYPE_AWARE_RULES,
   UNICORN_RULES,
@@ -317,6 +321,16 @@ export const oxlint = (
       plugins.push("react")
       Object.assign(rules, reactRules)
     }
+
+    if (tanstackRouter) {
+      overrides.push({
+        files: [...TANSTACK_ROUTER_ROUTE_FILES],
+        excludeFiles: [...TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES],
+        rules: {
+          "react/only-export-components": "off",
+        },
+      })
+    }
   }
 
   if (enableA11y && !(reactFeature.enabled && reactFeature.config.files && !a11yFeature.enabled)) {
@@ -336,6 +350,14 @@ export const oxlint = (
   if (svelteFeature.enabled) {
     ignorePatterns.push(...SVELTE_IGNORE_PATTERNS)
     allowDefaultExportFiles.push(...SVELTE_DEFAULT_EXPORT_FILES)
+    if (unicornFeature.enabled) {
+      overrides.push({
+        files: [...SVELTE_DEFAULT_EXPORT_FILES],
+        rules: {
+          "unicorn/filename-case": "off",
+        },
+      })
+    }
     if (svelteFeature.config.rules) {
       Object.assign(rules, svelteFeature.config.rules)
     }
@@ -389,6 +411,10 @@ export const oxlint = (
     if (!tsFeature.enabled) {
       delete vitestRules["typescript/no-non-null-assertion"]
       delete vitestRules["typescript/unbound-method"]
+    }
+
+    if (reactFeature.enabled) {
+      vitestRules["react/only-export-components"] = "off"
     }
 
     overrides.push({

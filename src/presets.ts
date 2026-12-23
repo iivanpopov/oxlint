@@ -44,6 +44,17 @@ export const TANSTACK_ROUTER_IGNORE_PATTERNS = [
   "**/route-tree.gen.ts",
 ] as const
 
+export const TANSTACK_ROUTER_ROUTE_FILES = [
+  "**/routes/**/*.{ts,tsx}",
+  "**/app/**/*.{ts,tsx}",
+] as const
+
+export const TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES = [
+  "**/_/**",
+  "**/-components/**",
+  "**/components/**",
+] as const
+
 export const TANSTACK_ROUTER_ALLOWED_EXPORT_NAMES = ["Route"] as const
 
 export const VITE_PLUS_PLUGIN: ExternalPluginEntry = {
@@ -201,7 +212,10 @@ export const TYPESCRIPT_TYPE_AWARE_RULES: DummyRuleMap = {
   "typescript/no-unsafe-enum-assignment": "error",
   "typescript/no-unsafe-enum-comparison": "error",
   "typescript/only-throw-error": "error",
-  "typescript/prefer-nullish-coalescing": "error",
+  "typescript/prefer-nullish-coalescing": [
+    "error",
+    { ignorePrimitives: { boolean: true }, ignoreBooleanCoercion: true },
+  ],
   "typescript/prefer-optional-chain": "error",
   "typescript/prefer-promise-reject-errors": "error",
   "typescript/prefer-reduce-type-parameter": "error",
@@ -274,7 +288,6 @@ export const UNICORN_RULES: DummyRuleMap = {
   "unicorn/no-useless-switch-case": "error",
   "unicorn/no-useless-undefined": "error",
   "unicorn/no-zero-fractions": "error",
-  "unicorn/number-literal-case": "error",
   "unicorn/numeric-separators-style": "error",
   "unicorn/prefer-add-event-listener": "error",
   "unicorn/prefer-array-flat": "error",
@@ -314,7 +327,6 @@ export const UNICORN_RULES: DummyRuleMap = {
   "unicorn/require-number-to-fixed-digits-argument": "error",
   "unicorn/require-post-message-target-origin": "error",
   "unicorn/switch-case-braces": ["error", "avoid"],
-  "unicorn/text-encoding-identifier-case": "error",
   "unicorn/throw-new-error": "error",
 }
 
