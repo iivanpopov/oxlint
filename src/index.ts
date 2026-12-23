@@ -350,14 +350,6 @@ export const oxlint = (
   if (svelteFeature.enabled) {
     ignorePatterns.push(...SVELTE_IGNORE_PATTERNS)
     allowDefaultExportFiles.push(...SVELTE_DEFAULT_EXPORT_FILES)
-    if (unicornFeature.enabled) {
-      overrides.push({
-        files: [...SVELTE_DEFAULT_EXPORT_FILES],
-        rules: {
-          "unicorn/filename-case": "off",
-        },
-      })
-    }
     if (svelteFeature.config.rules) {
       Object.assign(rules, svelteFeature.config.rules)
     }

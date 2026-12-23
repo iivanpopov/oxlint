@@ -155,17 +155,15 @@ it("configures svelte preset without typeAware by default and allows explicit ov
   expect(svelteDefault.ignorePatterns).toContain("**/.svelte-check/**")
   expect(svelteDefault.rules?.["typescript/only-throw-error"]).toBeUndefined()
   expect(svelteDefault.rules?.["no-throw-literal"]).toBe("error")
-  expect(svelteDefault.overrides).toContainEqual({
-    files: [...SVELTE_DEFAULT_EXPORT_FILES],
-    rules: { "unicorn/filename-case": "off" },
-  })
-  expect(svelteDefault.overrides).toContainEqual({
-    files: [...DEFAULT_CONFIG_FILES, ...SVELTE_DEFAULT_EXPORT_FILES],
-    rules: {
-      "import/no-default-export": "off",
-      "import/no-anonymous-default-export": "off",
+  expect(svelteDefault.overrides).toEqual([
+    {
+      files: [...DEFAULT_CONFIG_FILES, ...SVELTE_DEFAULT_EXPORT_FILES],
+      rules: {
+        "import/no-default-export": "off",
+        "import/no-anonymous-default-export": "off",
+      },
     },
-  })
+  ])
 
   const svelteWithTypeAware = oxlint({
     svelte: true,
