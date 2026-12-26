@@ -12,6 +12,8 @@ import {
   DEFAULT_CONFIG_FILES,
   DEFAULT_IGNORE_PATTERNS,
   DEFAULT_TEST_FILES,
+  IIVANPOPOV_PLUGIN,
+  IIVANPOPOV_RULES,
   IMPORTS_RULES,
   JSDOC_RULES,
   NEXTJS_ALLOWED_EXPORT_NAMES,
@@ -43,6 +45,8 @@ export {
   DEFAULT_CONFIG_FILES,
   DEFAULT_IGNORE_PATTERNS,
   DEFAULT_TEST_FILES,
+  IIVANPOPOV_PLUGIN,
+  IIVANPOPOV_RULES,
   IMPORTS_RULES,
   JSDOC_RULES,
   NEXTJS_ALLOWED_EXPORT_NAMES,
@@ -242,9 +246,9 @@ export const oxlint = (
     userOptions?.typeCheck ?? tsFeature.config.typeCheck ?? resolvedTypeAware
 
   const plugins: LintPlugin[] = ["oxc"]
-  const jsPlugins: ExternalPluginEntry[] = []
+  const jsPlugins: ExternalPluginEntry[] = [IIVANPOPOV_PLUGIN]
   const ignorePatterns: string[] = [...DEFAULT_IGNORE_PATTERNS]
-  const rules: DummyRuleMap = { ...BASE_RULES }
+  const rules: DummyRuleMap = { ...BASE_RULES, ...IIVANPOPOV_RULES }
   const overrides: OxlintOverride[] = []
   const allowDefaultExportFiles: string[] = [...DEFAULT_CONFIG_FILES]
   const env: NonNullable<OxlintConfig["env"]> = { builtin: true }

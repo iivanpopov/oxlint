@@ -11,6 +11,7 @@ import defaultConfig, {
   DEFAULT_CONFIG_FILES,
   DEFAULT_IGNORE_PATTERNS,
   DEFAULT_TEST_FILES,
+  IIVANPOPOV_PLUGIN,
   oxlint,
   SVELTE_DEFAULT_EXPORT_FILES,
   TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES,
@@ -19,6 +20,7 @@ import defaultConfig, {
 } from "./index"
 
 const execFileAsync = promisify(execFile)
+const PLUGIN_PATH = path.resolve(process.cwd(), "dist/plugin.js")
 
 interface OxlintDiagnostic {
   code: string
@@ -74,10 +76,15 @@ const runOxlint = async (
   }
 }
 
+const getDiagnosticCodes = (result: OxlintJsonOutput, basename: string): string[] =>
+  result.diagnostics.filter((d) => path.basename(d.filename) === basename).map((d) => d.code)
+
 it("exports default config equal to named config with sensible defaults", () => {
   expect(defaultConfig).toBe(config)
   expect(config.plugins).toEqual(["oxc", "typescript", "import", "unicorn", "promise"])
-  expect(config.jsPlugins).toBeUndefined()
+  expect(config.jsPlugins).toEqual([IIVANPOPOV_PLUGIN])
+  expect(config.rules?.["iivanpopov/query-naming"]).toBe("error")
+  expect(config.rules?.["iivanpopov/no-query-destructuring"]).toBe("error")
   expect(config.ignorePatterns).toEqual([...DEFAULT_IGNORE_PATTERNS])
   expect(config.categories).toEqual({ correctness: "error", perf: "error" })
   expect(config.options).toEqual({
@@ -110,10 +117,10 @@ it("exports default config equal to named config with sensible defaults", () => 
 
 it("enables vite-plus plugin only when vitePlus option is enabled", () => {
   const withoutVp = oxlint()
-  expect(withoutVp.jsPlugins).toBeUndefined()
+  expect(withoutVp.jsPlugins).toEqual([IIVANPOPOV_PLUGIN])
 
   const withVp = oxlint({ vitePlus: true })
-  expect(withVp.jsPlugins).toEqual([VITE_PLUS_PLUGIN])
+  expect(withVp.jsPlugins).toEqual([IIVANPOPOV_PLUGIN, VITE_PLUS_PLUGIN])
   expect(withVp.rules?.["vite-plus/prefer-vite-plus-imports"]).toBe("error")
 })
 
@@ -257,7 +264,11 @@ it("merges variadic extra configs in order", () => {
     },
   )
 
-  expect(resolved.jsPlugins).toEqual([VITE_PLUS_PLUGIN, { name: "rofd", specifier: "@rofd/lint" }])
+  expect(resolved.jsPlugins).toEqual([
+    IIVANPOPOV_PLUGIN,
+    VITE_PLUS_PLUGIN,
+    { name: "rofd", specifier: "@rofd/lint" },
+  ])
   expect(resolved.rules?.["rofd/layer-boundaries"]).toBe("error")
   expect(resolved.rules?.["typescript/no-explicit-any"]).toBe("off")
   expect(resolved.ignorePatterns).toContain("examples/*/gen/**")
@@ -345,12 +356,15 @@ it("executes real oxlint checks across core, filename-case, react compounds, and
         ``,
       ].join("\n"),
     },
-    oxlint({
-      typescript: { typeAware: false },
-      react: true,
-      tanstackRouter: true,
-      vitest: true,
-    }),
+    {
+      ...oxlint({
+        typescript: { typeAware: false },
+        react: true,
+        tanstackRouter: true,
+        vitest: true,
+      }),
+      jsPlugins: [{ name: "iivanpopov", specifier: PLUGIN_PATH }],
+    },
   )
 
   const diagnosticsFor = (basename: string) =>
@@ -404,4 +418,107 @@ it("supports scoping react preset to specific files via react.files", () => {
       }),
     }),
   )
+})
+
+it("Should enforce Query, Queries, and Mutation suffixes for TanStack Query helpers", async () => {
+  const base = oxlint({ typescript: { typeAware: false }, svelte: true })
+  const result = await runOxlint(
+    {
+      "valid-names.ts": [
+        `import { createQueries, createQuery, createMutation } from "@tanstack/svelte-query"`,
+        `import { useInfiniteQuery, useMutation } from "@tanstack/react-query"`,
+        `import { createMutation as localCreateMutation, createQuery as localCreateQuery } from "./local"`,
+        ``,
+        `export const workspacesQuery = createQuery(() => ({}))`,
+        `export const feedQuery = useInfiniteQuery(() => ({}))`,
+        `export const detailsQueries = createQueries(() => ({ queries: [] }))`,
+        `export const createGroupMutation = createMutation(() => ({}))`,
+        `export const deleteUserMutation = useMutation(() => ({}))`,
+        `export const custom = localCreateMutation(() => ({}))`,
+        `export const customData = localCreateQuery(() => ({}))`,
+        ``,
+      ].join("\n"),
+      "shadowed-names.ts": [
+        `import { createMutation, createQuery } from "./local"`,
+        ``,
+        `export const custom = createMutation(() => ({}))`,
+        `export const items = createQuery(() => ({}))`,
+        ``,
+      ].join("\n"),
+      "invalid-names.ts": [
+        `import { createMutation, createQueries, createQuery, useMutation as useMut } from "@tanstack/svelte-query"`,
+        ``,
+        `export const workspaces = createQuery(() => ({}))`,
+        `export const details = createQueries(() => ({ queries: [] }))`,
+        `export const createGroup = createMutation(() => ({}))`,
+        `export const deleteGroup = useMut(() => ({}))`,
+        `export const save = (createMutation(() => ({}))) as unknown`,
+        ``,
+      ].join("\n"),
+      "invalid-component.svelte": [
+        `<script lang="ts">`,
+        `  import { createMutation, createQuery } from "@tanstack/svelte-query"`,
+        ``,
+        `  const groups = createQuery(() => ({}))`,
+        `  const createApiKey = createMutation(() => ({}))`,
+        `  const deleteApiKeyMutation = createMutation(() => ({}))`,
+        `  void groups`,
+        `  void createApiKey`,
+        `  void deleteApiKeyMutation`,
+        `</script>`,
+        ``,
+      ].join("\n"),
+    },
+    {
+      ...base,
+      jsPlugins: [{ name: "iivanpopov", specifier: PLUGIN_PATH }],
+    },
+  )
+
+  expect(getDiagnosticCodes(result, "valid-names.ts")).toStrictEqual([])
+  expect(getDiagnosticCodes(result, "shadowed-names.ts")).toStrictEqual([])
+  expect(getDiagnosticCodes(result, "invalid-names.ts")).toStrictEqual([
+    "iivanpopov(query-naming)",
+    "iivanpopov(query-naming)",
+    "iivanpopov(query-naming)",
+    "iivanpopov(query-naming)",
+    "iivanpopov(query-naming)",
+  ])
+  expect(getDiagnosticCodes(result, "invalid-component.svelte")).toStrictEqual([
+    "iivanpopov(query-naming)",
+    "iivanpopov(query-naming)",
+  ])
+})
+
+it("Should disallow destructuring TanStack Query helper results", async () => {
+  const base = oxlint({ typescript: { typeAware: false }, svelte: true })
+  const result = await runOxlint(
+    {
+      "shadowed-query.ts": [
+        `import { createQuery } from "./local"`,
+        ``,
+        `export const { data } = createQuery(() => ({}))`,
+        ``,
+      ].join("\n"),
+      "invalid-destructuring.ts": [
+        `import { createMutation, createQueries, createQuery as cq } from "@tanstack/svelte-query"`,
+        ``,
+        `export const { mutateAsync } = createMutation(() => ({}))`,
+        `export const { data } = cq(() => ({}))`,
+        `export const [first] = createQueries(() => ({ queries: [] }))`,
+        ``,
+      ].join("\n"),
+    },
+    {
+      ...base,
+      jsPlugins: [{ name: "iivanpopov", specifier: PLUGIN_PATH }],
+    },
+  )
+
+  expect(getDiagnosticCodes(result, "shadowed-query.ts")).toStrictEqual([])
+  expect(getDiagnosticCodes(result, "invalid-destructuring.ts")).toStrictEqual([
+    "iivanpopov(no-query-destructuring)",
+    "iivanpopov(no-query-destructuring)",
+    "iivanpopov(no-query-destructuring)",
+  ])
 })

@@ -57,6 +57,16 @@ export const TANSTACK_ROUTER_ROUTE_EXCLUDE_FILES = [
 
 export const TANSTACK_ROUTER_ALLOWED_EXPORT_NAMES = ["Route"] as const
 
+export const IIVANPOPOV_PLUGIN: ExternalPluginEntry = {
+  name: "iivanpopov",
+  specifier: "@iivanpopov/oxlint/plugin",
+}
+
+export const IIVANPOPOV_RULES: DummyRuleMap = {
+  "iivanpopov/query-naming": "error",
+  "iivanpopov/no-query-destructuring": "error",
+}
+
 export const VITE_PLUS_PLUGIN: ExternalPluginEntry = {
   name: "vite-plus",
   specifier: "vite-plus/oxlint-plugin",

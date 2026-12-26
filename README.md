@@ -114,6 +114,7 @@ Each preset option accepts a boolean or an options object with `rules`. Set an e
 - Options: `reportUnusedDisableDirectives: "error"`, `typeAware: true`, and `typeCheck: true`.
 - Base rules: `no-unused-vars` ignores `_`-prefixed names and rest siblings, `eqeqeq: "always"`, `no-param-reassign` (`props: false`), `no-shadow`, `preserve-caught-error`, `prefer-object-has-own`, `oxc/branches-sharing-code`, and `oxc/no-const-enum`.
 - Ignores (`ignorePatterns`): `["**/dist/**", "**/generated/**"]`, merged with custom patterns without duplicates.
+- Defaults: `iivanpopov/query-naming` and `iivanpopov/no-query-destructuring` (`@iivanpopov/oxlint/plugin`) are enabled by default. `query-naming` requires variables initialized with TanStack Query helpers to end with `Query`, `Queries`, or `Mutation`. `no-query-destructuring` disallows object and array destructuring of TanStack Query `create*` and `use*` helpers.
 - Comments: no comment restriction rules are active.
 
 ## License
