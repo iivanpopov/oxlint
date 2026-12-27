@@ -9,6 +9,10 @@
     "oxlint-config",
     "vite-plus"
   ],
+  "homepage": "https://github.com/iivanpopov/oxlint#readme",
+  "bugs": {
+    "url": "https://github.com/iivanpopov/oxlint/issues"
+  },
   "license": "ISC",
   "author": "Ivan Popov <iivanpopov@proton.me>",
   "repository": {
