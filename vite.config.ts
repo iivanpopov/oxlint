@@ -8,10 +8,6 @@ export default defineConfig({
     entry: ["src/index.ts", "src/plugin.ts"],
     format: "esm",
     dts: true,
-    deps: {
-      alwaysBundle: ["oxlint"],
-      onlyBundle: ["oxlint"],
-    },
     clean: true,
     platform: "neutral",
     fixedExtension: false,
